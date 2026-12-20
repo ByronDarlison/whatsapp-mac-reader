@@ -1,0 +1,11 @@
+[
+  {
+    "tool": "mypy",
+    "file": "whatsapp_transcribe.py",
+    "code": "import-untyped",
+    "count": 1,
+    "reason": "Skipping analyzing \"mlx_whisper\": module is installed, but missing library stubs or py.typed marker.",
+    "issue": "ByronDarlison/whatsapp-mac-reader#4",
+    "expires": "2027-03-31"
+  }
+]
