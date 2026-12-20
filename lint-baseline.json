@@ -1,0 +1,92 @@
+[
+  {
+    "tool": "ruff",
+    "file": "tests/test_reader.py",
+    "rule": "I001",
+    "count": 1,
+    "issue": "ByronDarlison/ai-config#2556",
+    "expires": "2027-03-31",
+    "reason": "Existing finding on main on 20-Dec-2026, recorded by Work Card software-engine#777; fix under the owning issue."
+  },
+  {
+    "tool": "ruff",
+    "file": "tests/test_reader.py",
+    "rule": "UP017",
+    "count": 2,
+    "issue": "ByronDarlison/ai-config#2556",
+    "expires": "2027-03-31",
+    "reason": "Existing finding on main on 20-Dec-2026, recorded by Work Card software-engine#777; fix under the owning issue."
+  },
+  {
+    "tool": "ruff",
+    "file": "whatsapp_reader.py",
+    "rule": "BLE001",
+    "count": 2,
+    "issue": "ByronDarlison/ai-config#2556",
+    "expires": "2027-03-31",
+    "reason": "Existing finding on main on 20-Dec-2026, recorded by Work Card software-engine#777; fix under the owning issue."
+  },
+  {
+    "tool": "ruff",
+    "file": "whatsapp_reader.py",
+    "rule": "EXE001",
+    "count": 1,
+    "issue": "ByronDarlison/ai-config#2556",
+    "expires": "2027-03-31",
+    "reason": "Existing finding on main on 20-Dec-2026, recorded by Work Card software-engine#777; fix under the owning issue."
+  },
+  {
+    "tool": "ruff",
+    "file": "whatsapp_reader.py",
+    "rule": "S110",
+    "count": 1,
+    "issue": "ByronDarlison/ai-config#2556",
+    "expires": "2027-03-31",
+    "reason": "Existing finding on main on 20-Dec-2026, recorded by Work Card software-engine#777; fix under the owning issue."
+  },
+  {
+    "tool": "ruff",
+    "file": "whatsapp_reader.py",
+    "rule": "UP017",
+    "count": 2,
+    "issue": "ByronDarlison/ai-config#2556",
+    "expires": "2027-03-31",
+    "reason": "Existing finding on main on 20-Dec-2026, recorded by Work Card software-engine#777; fix under the owning issue."
+  },
+  {
+    "tool": "ruff",
+    "file": "whatsapp_transcribe.py",
+    "rule": "BLE001",
+    "count": 1,
+    "issue": "ByronDarlison/ai-config#2556",
+    "expires": "2027-03-31",
+    "reason": "Existing finding on main on 20-Dec-2026, recorded by Work Card software-engine#777; fix under the owning issue."
+  },
+  {
+    "tool": "ruff",
+    "file": "whatsapp_transcribe.py",
+    "rule": "EXE001",
+    "count": 1,
+    "issue": "ByronDarlison/ai-config#2556",
+    "expires": "2027-03-31",
+    "reason": "Existing finding on main on 20-Dec-2026, recorded by Work Card software-engine#777; fix under the owning issue."
+  },
+  {
+    "tool": "ruff-format",
+    "file": "tests/test_reader.py",
+    "rule": "unformatted",
+    "count": 1,
+    "issue": "ByronDarlison/ai-config#2556",
+    "expires": "2027-03-31",
+    "reason": "Existing finding on main on 20-Dec-2026, recorded by Work Card software-engine#777; fix under the owning issue."
+  },
+  {
+    "tool": "ruff-format",
+    "file": "whatsapp_reader.py",
+    "rule": "unformatted",
+    "count": 1,
+    "issue": "ByronDarlison/ai-config#2556",
+    "expires": "2027-03-31",
+    "reason": "Existing finding on main on 20-Dec-2026, recorded by Work Card software-engine#777; fix under the owning issue."
+  }
+]
