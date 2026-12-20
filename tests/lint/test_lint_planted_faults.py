@@ -10,30 +10,32 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-LINT_FILES = {
-    ".github/workflows/lint.yml",
-    "lint-baseline.json",
-    "ruff.toml",
-    "scripts/lint.sh",
-    "tests/lint/test_lint_planted_faults.py",
-}
 
 
 @pytest.fixture
 def lint_copy(tmp_path):
     # The existing process-test workflow does not install the linters.
     # The Standard linters job installs all dependencies and runs these tests.
-    if any(not shutil.which(tool) and not shutil.which("uvx") for tool in ("ruff",)):
+    if any(
+        not (ROOT / "lint" / "node_modules" / ".bin" / tool).is_file()
+        for tool in ("eslint", "prettier")
+    ):
+        pytest.skip("Lint proof requires npm ci --prefix lint")
+    if any(
+        not shutil.which(tool) and not shutil.which("uvx")
+        for tool in ("ruff", "shellcheck")
+    ):
         pytest.skip("Lint proof requires the pinned native tools or uvx")
 
     listed = subprocess.check_output(["git", "ls-files", "--cached", "-z"], cwd=ROOT)
     files = set(os.fsdecode(listed).split("\0")) - {""}
-    # Also include the new lint files during the developer's pre-commit proof.
-    files.update(LINT_FILES)
     for filename in sorted(files):
         target = tmp_path / filename
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / filename, target, follow_symlinks=False)
+    (tmp_path / "lint" / "node_modules").symlink_to(
+        ROOT / "lint" / "node_modules", target_is_directory=True
+    )
 
     # Use a new index and object store; neither the real worktree nor its index
     # is changed. Clearing Git routing variables also isolates linked worktrees.
@@ -94,6 +96,30 @@ def test_clean_copy_passes(lint_copy):
             "lint-probe.py",
             "value=1\n",
             "Unbaselined finding: ruff-format lint-probe.py unformatted",
+        ),
+        (
+            "shellcheck",
+            "lint-probe.sh",
+            '#!/usr/bin/env bash\nvalue="a b"\nprintf "%s\\n" $value\n',
+            "Unbaselined finding: shellcheck lint-probe.sh SC2086",
+        ),
+        (
+            "shellcheck-extensionless",
+            "lint-probe",
+            '#!/usr/bin/env -S bash -e\nvalue="a b"\nprintf "%s\\n" $value\n',
+            "Unbaselined finding: shellcheck lint-probe SC2086",
+        ),
+        (
+            "eslint",
+            "lint-probe.mjs",
+            "console.log(undefinedLintProbe);\n",
+            "Unbaselined finding: eslint lint-probe.mjs no-undef",
+        ),
+        (
+            "prettier",
+            "lint-probe.mjs",
+            "console.log( 1 );\n",
+            "Unbaselined finding: prettier lint-probe.mjs unformatted",
         ),
     ],
 )

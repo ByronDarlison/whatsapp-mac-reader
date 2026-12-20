@@ -23,9 +23,15 @@ jobs:
         with:
           python-version: '3.13'
 
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
       - name: Install pinned linters
         run: |
-          python3 -m pip install ruff==0.17.8
+          python3 -m pip install ruff==0.17.8 shellcheck-py==0.12.0.1
+          npm ci --prefix lint
 
       - name: Run standard linters
         run: scripts/lint.sh

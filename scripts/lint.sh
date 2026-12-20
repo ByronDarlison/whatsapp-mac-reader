@@ -54,7 +54,6 @@ def tracked_sources():
         rb"^#!\s*(?:\S*/)?(?:env\s+(?:-S\s+)?(?:\S*/)?)?(?:sh|bash)(?:\s|$)"
     )
     files = set(os.fsdecode(result.stdout).split("\0")) - {""}
-    files.update(['scripts/lint.sh', 'tests/lint/test_lint_planted_faults.py'])
     for filename in sorted(files):
         path = Path(filename)
         if path.is_symlink():
@@ -125,6 +124,38 @@ def structured_check(tool, command, paths):
     print(f"{tool}: {len(paths)} files, {count} findings")
 
 
+def check_prettier(command, paths):
+    if not paths:
+        print("prettier: 0 files")
+        return
+    result = run([*command, "--check", "--", *paths])
+    print(result.stdout, end="")
+    print(result.stderr, end="", file=sys.stderr)
+    if result.returncode not in (0, 1):
+        raise RuntimeError(f"prettier failed to run (exit {result.returncode})")
+    count = 0
+    if result.returncode == 1:
+        # --check reports a human summary. Ask the same formatter for just the
+        # differing paths so that formatting findings can be reconciled by file.
+        differing = run([*command, "--list-different", "--", *paths])
+        files = differing.stdout.splitlines()
+        if (
+            differing.returncode != 1
+            or differing.stderr
+            or not files
+            or not set(files) <= set(paths)
+        ):
+            raise RuntimeError(
+                "prettier check disagrees with its list of differing paths"
+            )
+        for filename in files:
+            diagnostic(
+                "prettier", filename, "unformatted", 1, "File would be reformatted"
+            )
+        count = len(files)
+    print(f"prettier: {len(paths)} files, {count} findings")
+
+
 def reconcile_baseline():
     entries = json.loads(Path("lint-baseline.json").read_text())
     if not isinstance(entries, list):
@@ -181,7 +212,15 @@ def reconcile_baseline():
 def main():
     # Use default rules and formatter options. Ignore inline suppressions.
     ruff = pinned_tool("ruff", "0.17.8", ["uvx", "ruff@0.17.8"])
-    python, _shell, _javascript = tracked_sources()
+    shellcheck = pinned_tool(
+        "shellcheck",
+        "0.12.0",
+        ["uvx", "--from", "shellcheck-py==0.12.0.1", "shellcheck"],
+    )
+    eslint = pinned_tool("eslint", "v9.39.5")
+    prettier = pinned_tool("prettier", "3.10.3")
+    os.environ.pop("SHELLCHECK_OPTS", None)
+    python, shell, javascript = tracked_sources()
     structured_check(
         "ruff",
         [
@@ -198,6 +237,29 @@ def main():
         "ruff-format",
         [*ruff, "format", "--check", "--config", "ruff.toml", "--output-format=json"],
         python,
+    )
+    structured_check("shellcheck", [*shellcheck, "--norc", "--format=json"], shell)
+    structured_check(
+        "eslint",
+        [
+            *eslint,
+            "--config",
+            "lint/eslint.config.mjs",
+            "--no-inline-config",
+            "--max-warnings=0",
+            "--format=json",
+        ],
+        javascript,
+    )
+    check_prettier(
+        [
+            *prettier,
+            "--ignore-path",
+            ".prettierignore",
+            "--no-config",
+            "--no-editorconfig",
+        ],
+        javascript,
     )
     if reconcile_baseline():
         print("Standard linters: PASS")
