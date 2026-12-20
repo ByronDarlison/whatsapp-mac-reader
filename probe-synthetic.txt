@@ -1,0 +1,2 @@
+SYNTHETIC PROBE for software-engine#782; not a real credential.
+token = "ghp_36686c34c3cf6a3892565deb8c315beb8e55"

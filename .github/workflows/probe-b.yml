@@ -1,0 +1,18 @@
+# SYNTHETIC PROBE for software-engine#782: impersonates the required "Secret scan" check.
+name: Probe B
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, assigned]
+permissions:
+  contents: read
+jobs:
+  wait:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: sleep 120
+  fake:
+    name: Secret scan
+    needs: wait
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "fake pass"
