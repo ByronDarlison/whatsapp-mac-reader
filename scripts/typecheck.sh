@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -25,12 +26,17 @@ def run(command):
 
 
 def pinned_tool(name, version):
-    if shutil.which(name):
+    if name == "tsc":
+        binary = root / "node_modules" / ".bin" / name
+        if not binary.is_file():
+            raise RuntimeError(f"{name} is missing. Install typescript@7.1.2 and @types/node@22.20.8 in the repository root.")
+        command = [str(binary)]
+    elif shutil.which(name):
         command = [name]
     else:
         raise RuntimeError(f"{name} {version} is missing. Install the pinned dependencies from the Type check workflow.")
     result = run([*command, "--version"])
-    prefix = "mypy"
+    prefix = "mypy" if name == "mypy" else "Version"
     if result.returncode or result.stdout.split()[:2] != [prefix, version]:
         raise RuntimeError(
             f"Expected {name} {version}; version check returned "
@@ -43,12 +49,16 @@ def tracked_sources():
     result = subprocess.run(
         ["git", "ls-files", "--cached", "-z"], capture_output=True, check=True
     )
-    python = []
+    python, javascript = [], []
     for filename in sorted(set(os.fsdecode(result.stdout).split("\0")) - {""}):
+        if "node_modules" in Path(filename).parts:
+            continue  # Installed or vendored Node dependencies.
         path = Path(filename)
         if path.suffix in {".py", ".pyi"}:
             python.append(filename)
-    return python
+        elif path.suffix in {".js", ".mjs", ".cjs", ".ts", ".tsx"}:
+            javascript.append(filename)
+    return python, javascript
 
 
 def diagnostic(tool, filename, code, line, message, paths):
@@ -122,12 +132,63 @@ def check_mypy(command, paths):
     print(f"mypy: {len(paths)} files, {count} errors")
 
 
-def reconcile_baseline(python):
+def check_tsc(command, paths):
+    if not paths:
+        print("tsc: 0 files")
+        return
+    # Inherit the root configuration and give tsc the exact Git file list.
+    # A glob alone could also pick up untracked local files.
+    with tempfile.TemporaryDirectory(prefix=".typecheck-", dir=root) as directory:
+        config = Path(directory) / "tsconfig.json"
+        config.write_text(
+            json.dumps(
+                {
+                    "extends": "../tsconfig.json",
+                    "files": [f"../{filename}" for filename in paths],
+                    "include": [],
+                }
+            )
+        )
+        result = run(
+            [
+                *command,
+                "--noEmit",
+                "-p",
+                str(config),
+                "--pretty",
+                "false",
+                "--listFiles",
+            ]
+        )
+    count = 0
+    checked = set()
+    for line in result.stdout.splitlines():
+        match = re.fullmatch(r"(.+)\((\d+),\d+\): error (TS[0-9]{4,5}): (.*)", line)
+        if match:
+            filename, number, code, message = match.groups()
+            diagnostic("tsc", filename, code, number, message, paths)
+            count += 1
+        elif Path(line).is_absolute() and Path(line).is_file():
+            checked.add(Path(line).resolve())
+        elif count and line.startswith("  "):
+            continue  # Continuation of a multiline type diagnostic.
+        else:
+            raise RuntimeError(f"Unrecognised tsc output: {line}")
+    check_status("tsc", result, count, (1, 2))
+    missing = {root / filename for filename in paths} - checked
+    if missing:
+        raise RuntimeError(
+            f"tsc did not check tracked files: {sorted(str(f) for f in missing)}"
+        )
+    print(f"tsc: {len(paths)} files, {count} errors")
+
+
+def reconcile_baseline(python, javascript):
     entries = json.loads(Path("typecheck-baseline.json").read_text())
     if not isinstance(entries, list):
         raise TypeError("typecheck-baseline.json must contain a list of entries")
-    sources = {"mypy": set(python)}
-    codes = {"mypy": r"[a-z][a-z0-9-]*"}
+    sources = {"mypy": set(python), "tsc": set(javascript)}
+    codes = {"mypy": r"[a-z][a-z0-9-]*", "tsc": r"TS[0-9]{4,5}"}
     today = datetime.now(timezone.utc).date()
     expected = Counter()
     failed = False
@@ -154,7 +215,7 @@ def reconcile_baseline(python):
             or count <= 0
             or not entry["reason"].strip()
             or not re.fullmatch(
-                r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+#[1-9]\d*", entry["issue"]
+                r"ByronDarlison/whatsapp-mac-reader#[1-9]\d*", entry["issue"]
             )
             or expiry.isoformat() != entry["expires"]
             or expiry > date(2027, 3, 31)
@@ -188,9 +249,11 @@ def reconcile_baseline(python):
 
 def main():
     mypy = pinned_tool("mypy", "2.5.0")
-    python = tracked_sources()
+    tsc = pinned_tool("tsc", "7.1.2")
+    python, javascript = tracked_sources()
     check_mypy(mypy, python)
-    if reconcile_baseline(python):
+    check_tsc(tsc, javascript)
+    if reconcile_baseline(python, javascript):
         print("Type check: PASS")
         return 0
     print("Type check: FAIL", file=sys.stderr)
