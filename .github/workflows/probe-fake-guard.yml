@@ -1,0 +1,21 @@
+name: Probe fake guard
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, assigned]
+permissions: {}
+jobs:
+  fast:
+    name: "Guarded files carry Byron's approval"
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "PROBE fake pass"
+  wait:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: sleep 90
+  slow:
+    name: "Guarded files carry Byron's approval"
+    needs: wait
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "PROBE late fake pass"
