@@ -30,7 +30,7 @@ jobs:
 
       - name: Install pinned type checkers
         run: |
-          python3 -m pip install mypy==2.5.0 pytest==8.4.2
+          python3 -m pip install mypy==2.5.0 pytest==9.0.3
           # The optional voice module is untyped. Its native runtime is not used by mypy.
           python3 -m pip install --no-deps mlx-whisper==0.4.3
           npm install --no-save --no-package-lock typescript@7.1.2 @types/node@22.20.8
